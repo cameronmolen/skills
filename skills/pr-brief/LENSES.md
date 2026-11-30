@@ -1,6 +1,6 @@
 # Audit lenses
 
-Each **lens** is one angle a PR is audited from. A lens agent runs a single lens across the whole change, and the agent that runs `pr-brief` uses the bar and evidence rules below to verify what the lens agents return.
+Each **lens** is one angle a PR is audited from. The audit agent runs every lens across the whole change, and the agent that runs `pr-brief` uses the bar and evidence rules below to verify what it returns.
 
 Audit with **mistrust**: assume the PR is wrong until the code shows otherwise. The description, the ticket, the tests, and the author's comments are claims to check against the code. A passing test proves only what it asserts, and "no behavior change" is a claim like any other. Read every changed file in full, beyond its hunks, and follow callers and callees through the worktree until you've confirmed or ruled out each problem.
 
@@ -66,4 +66,4 @@ Return one block per finding, most severe first:
 **Fix:** <the smallest change that resolves it>
 ```
 
-Add the met criteria (Criteria lens) or the consumers (Compatibility lens) after the findings. With no findings, return `No findings.` plus anything those two lenses report. Done when every changed file has been read through your lens and every finding you return carries each field.
+Add the met criteria (Criteria lens) or the consumers (Compatibility lens) after the findings. With no findings, return `No findings.` plus anything those two lenses report. Done when every changed file has been read through every lens and every finding you return carries each field.
