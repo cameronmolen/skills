@@ -64,20 +64,24 @@ The user's own working tree stays untouched. Read the repo's agent docs (`AGENTS
 
 Read [`LENSES.md`](LENSES.md) now. You verify every finding against it.
 
-Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`. Then dispatch eight subagents in parallel on the newest GPT Sol model, one per lens: Criteria, Completeness, Security, Performance, Compatibility, Tests, Standards, and Maintainability. Look up Sol's provider instance and model id with `orchestrator_capabilities`, then, in one message, call `delegate_task` once per lens with that `target`, `mode: "async"`, and a `clientRequestId` of `pr-brief-<repo>-<n>-<head short sha>-<lens>`. Each lens's completion wakes you, so end your turn until all eight are back. When Sol is missing from the catalog, or `delegate_task` is unavailable outside T3, run the lenses as `Agent` subagents on Sonnet (`model: "sonnet"`) instead. A delegated subagent starts without this conversation, so give each one, in its prompt:
+Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`. Then dispatch one **audit agent** that runs all eight lenses (Criteria, Completeness, Security, Performance, Compatibility, Tests, Standards, and Maintainability) on the newest GPT Sol model through Codex. Look up Sol's provider instance and model id with `orchestrator_capabilities`, then call `delegate_task` with that `target`, `mode: "async"`, and a `clientRequestId` of `pr-brief-<repo>-<n>-<head short sha>`. Its completion wakes you, so end your turn until it's back.
 
-- its lens, and the path to `LENSES.md` with the instruction to read the shared sections and its own lens
+Whenever Codex can't run the audit, run it as an `Agent` subagent on Sonnet (`model: "sonnet"`) with the same prompt instead. That covers Sol missing from the catalog, `delegate_task` unavailable outside T3, and a run that fails for any reason, including a usage or credit limit (`Usage limit reached`, `out of credits`). If the Sonnet run fails too, run the lenses yourself. An audit result that arrives after its replacement has run, or after the review is posted, ends your turn in one line.
+
+The audit agent starts without this conversation, so give it, in its prompt:
+
+- the path to `LENSES.md`, with the instruction to read it in full and run every lens across the whole change
 - the PR URL, the worktree path, and the diff path. On a re-review, also the audit base, with the instruction to audit `git -C <worktree> diff <audit base> HEAD` while reading the full PR for context.
 - the acceptance criteria, quoted with their sources, or the reason there are none
 - the paths of the agent docs and `CODING_STANDARDS.md` files from step 2
 - the existing review threads, so it skips findings already raised. You check the user's own earlier threads yourself, below.
 - the instruction to return findings in the format `LENSES.md` gives and to edit nothing
 
-Verify each finding the lenses return before you keep it: re-read the code in the worktree, and confirm the trigger, the consequence, and the severity against the bar. Merge duplicates that several lenses raise, and drop nitpicks and anything you can't confirm. A finding already raised in another reviewer's open thread stays as a note marked _already raised by @login_, and is left out of every review. When a lens agent fails, run that lens again once (a fresh `clientRequestId`, suffixed `-retry`), and if it fails a second time, run it yourself. A failure that reports a usage or credit limit (`Usage limit reached`, `out of credits`) fails every Sol lens the same way: skip the retry, `task_cancel` the Sol lenses still running, and run every lens not yet returned as `Agent` subagents on Sonnet in one message. A lens result that arrives after its replacement has run, or after the review is posted, ends your turn in one line.
+Verify each finding the audit returns before you keep it: re-read the code in the worktree, and confirm the trigger, the consequence, and the severity against the bar. Merge duplicates that several lenses raise, and drop nitpicks and anything you can't confirm. A finding already raised in another reviewer's open thread stays as a note marked _already raised by @login_, and is left out of every review.
 
 On a re-review, also check each blocking finding from the user's earlier auto reviews against the new head. A fixed one is gone. One the author left unfixed and unanswered still stands as blocking. One the author disputed in a reply, instead of fixing, is weighed on the argument: if it holds, drop the finding, and if it doesn't, keep it as a High note marked _disputed by @author_, so the user settles it.
 
-Done when all eight lenses have returned, and every finding you kept carries a lens, a severity, a location, a consequence, and evidence.
+Done when the audit has returned results for all eight lenses, and every finding you kept carries a lens, a severity, a location, a consequence, and evidence.
 
 ## 4. Request fixes
 
