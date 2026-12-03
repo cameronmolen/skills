@@ -1,6 +1,6 @@
 # Audit lenses
 
-Each **lens** is one angle a PR is audited from. The audit agent runs every lens across the whole change, and the agent that runs `pr-brief` uses the bar and evidence rules below to verify what it returns.
+Each **lens** is one angle a change is audited from. The audit agent runs every lens across the whole change, and the agent that runs `audit-change` uses the bar and evidence rules below to verify what it returns.
 
 Audit with **mistrust**: assume the PR is wrong until the code shows otherwise. The description, the ticket, the tests, and the author's comments are claims to check against the code. A passing test proves only what it asserts, and "no behavior change" is a claim like any other. Read every changed file in full, beyond its hunks, and follow callers and callees through the worktree until you've confirmed or ruled out each problem.
 
@@ -10,19 +10,19 @@ Every finding names its **consequence**: what breaks, or what gets harder later.
 
 A finding that clears the bar is one of two severities:
 
-- **Blocking**: merging as-is ships a **bug** or a **security** problem, or the PR fails an objective check the author can fix without the reviewer weighing in. A bug is a wrong result, crash, data loss, regression, or broken consumer on a reachable path. That includes a missed acceptance criterion and a slow path that real data makes time out. A security problem is an exploitable hole or a weakened defense. The objective checks are a break of a written rule in `CODING_STANDARDS.md` or the agent docs (Standards) and a UI change with no demo (Completeness). Blocking findings go to the author automatically, under the user's name.
-- **Note**: every other finding, including a departure from an unwritten convention. Notes wait in the brief for the user to post or not, each rated by how much it matters before merge:
+- **Blocking**: merging as-is ships a **bug** or a **security** problem, or the PR fails an objective check the author can fix without the reviewer weighing in. A bug is a wrong result, crash, data loss, regression, or broken consumer on a reachable path. That includes a missed acceptance criterion and a slow path that real data makes time out. A security problem is an exploitable hole or a weakened defense. The objective checks are a break of a written rule in `CODING_STANDARDS.md` or the agent docs (Standards) and a UI change with no demo (Completeness).
+- **Note**: every other finding, including a departure from an unwritten convention. Notes are left for a person to weigh, each rated by how much it matters before merge:
   - **High**: shouldn't merge as-is, such as a weakened defense or a design cost that compounds as more code builds on it.
   - **Medium**: worth fixing before merge, though merging first costs little.
   - **Low**: worth a mention, and fine as a follow-up.
 
-A false finding costs the reviewer more than a missed one, and a false blocking finding reaches the author under the user's name. Before you keep a finding, re-read the code around it, confirm its trigger and consequence hold, and check whether a test already covers it.
+A false finding costs more than a missed one: a false blocking finding sends someone to fix code that works. Before you keep a finding, re-read the code around it, confirm its trigger and consequence hold, and check whether a test already covers it.
 
 ## Lenses
 
 ### Criteria
 
-Check the code against every acceptance criterion you were given. A criterion the change misses, only partly meets, or contradicts is a finding, and so is behavior the description claims that the code doesn't deliver. Quote the criterion and name its source (description or ticket). Also report each criterion you found met, with its evidence, so the brief can show the criteria were checked.
+Check the code against every acceptance criterion you were given. A criterion the change misses, only partly meets, or contradicts is a finding, and so is behavior the description claims that the code doesn't deliver. Quote the criterion and name its source (description or ticket). Also report each criterion you found met, with its evidence, so the caller can show the criteria were checked.
 
 ### Completeness
 
@@ -38,7 +38,7 @@ Look for work that grows with data or traffic: N+1 queries, unbounded queries or
 
 ### Compatibility
 
-Find every consumer of what the change alters, and check that each one keeps working, both after the deploy and during it. Consumers include API endpoints, GraphQL types, event and job payloads, shared tables, env vars, published packages, and exported signatures. During the deploy, old code runs against the new schema, queued jobs carry old arguments, and installed mobile or cached web clients send old requests. Grep the worktree for each consumer, and when a contract crosses the repo boundary, search the owner's other repos with `gh search code --owner <owner> '<name>'`. Cite an outside consumer as `<owner>/<repo>:path:line`. Report every consumer you found, broken or not, since the brief's blast radius starts from them.
+Find every consumer of what the change alters, and check that each one keeps working, both after the deploy and during it. Consumers include API endpoints, GraphQL types, event and job payloads, shared tables, env vars, published packages, and exported signatures. During the deploy, old code runs against the new schema, queued jobs carry old arguments, and installed mobile or cached web clients send old requests. Grep the worktree for each consumer, and when a contract crosses the repo boundary, search the owner's other repos with `gh search code --owner <owner> '<name>'`. Cite an outside consumer as `<owner>/<repo>:path:line`. Report every consumer you found, broken or not, since the caller's blast radius and deploy order start from them.
 
 ### Tests
 
