@@ -2,13 +2,13 @@
 name: pr-brief
 description: Brief a pull request for its human reviewer. Use when the user asks to review or understand someone else's PR.
 argument-hint: <PR URL or number>
-allowed-tools: Bash, Read, Glob, Grep, Agent, AskUserQuestion, mcp__notion__notion-fetch, mcp__claude_ai_Notion__notion-fetch, mcp__t3-code__orchestrator_capabilities, mcp__t3-code__delegate_task, mcp__t3-code__task_status, mcp__t3-code__task_cancel, mcp__t3-code__write_pull_request_guides, mcp__t3-code__read_pull_request_guide, mcp__t3-code__link_pull_request, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
+allowed-tools: Bash, Read, Glob, Grep, Agent, AskUserQuestion, Skill, mcp__notion__notion-fetch, mcp__claude_ai_Notion__notion-fetch, mcp__t3-code__write_pull_request_guides, mcp__t3-code__read_pull_request_guide, mcp__t3-code__link_pull_request, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
 ---
 
 A **brief** lets the reviewer decide a PR's future without reading its code. It is built from two things:
 
 - A **decision** is a choice the codebase will live with after this PR merges. That covers a public API or contract (endpoints, GraphQL types, exported signatures, event payloads), the data model, a module boundary or dependency direction, a new abstraction or pattern, a rule in the logic (what gets validated, computed, or branched on), cross-cutting behavior, and config or infra. Everything else is **implementation detail**, and it stays out of the brief unless it carries a finding.
-- A **finding** is a problem one of the audit **lenses** turns up. [`LENSES.md`](LENSES.md) defines the lenses, the bar a finding must clear, and its two severities: a **blocking** finding goes straight to the author in an **auto review**, and a **note** waits in the brief for the user.
+- A **finding** is a problem one of the audit **lenses** turns up. The `audit-change` skill defines the lenses, the bar a finding must clear, and its two severities: a **blocking** finding goes straight to the author in an **auto review**, and a **note** waits in the brief for the user.
 
 Arguments: `$ARGUMENTS` is a PR URL or number. With neither, use the PR for the current branch.
 
@@ -58,30 +58,21 @@ Findings about how the PR fits the codebase need the codebase itself, beyond the
 - The base clone is the current directory when `gh repo view --json nameWithOwner` matches the PR's repo. Otherwise it's `~/.cache/pr-brief/<owner>/<repo>`, created on first use with `gh repo clone <owner>/<repo> <path> -- --filter=blob:none --no-checkout`.
 - `git -C <base> fetch origin pull/<n>/head`, then `git -C <base> worktree add --detach "$TMPDIR/pr-brief/<repo>-<n>" FETCH_HEAD`. If a leftover worktree is already at that path, `git -C <base> worktree remove --force` it first. For a re-review, also fetch the audit base and the brief base: `git -C <base> fetch origin <oid>`.
 
-The user's own working tree stays untouched. Read the repo's agent docs (`AGENTS.md`, `CLAUDE.md`, at the root and in the touched directories). They state the conventions that findings are measured against. Also read every `CODING_STANDARDS.md` that `git -C <worktree> ls-files '*CODING_STANDARDS.md'` lists at the root or above a touched file; its rules are what the Standards lens cites.
+The user's own working tree stays untouched.
 
-## 3. Audit through the lenses
+## 3. Audit the change
 
-Read [`LENSES.md`](LENSES.md) now. You verify every finding against it.
+Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`, then invoke the `audit-change` skill with model `sol` and:
 
-Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`. Then dispatch one **audit agent** that runs all eight lenses (Criteria, Completeness, Security, Performance, Compatibility, Tests, Standards, and Maintainability) on the newest GPT Sol model through Codex. Look up Sol's provider instance and model id with `orchestrator_capabilities`, then call `delegate_task` with that `target`, `mode: "async"`, and a `clientRequestId` of `pr-brief-<repo>-<n>-<head short sha>`. Its completion wakes you, so end your turn until it's back.
+- the diff path, the worktree path, and the PR URL; on a re-review, also the audit base;
+- the acceptance criteria, quoted with their sources, or the reason there are none;
+- the existing review threads. You check the user's own earlier threads yourself, below.
 
-Whenever Codex can't run the audit, run it as an `Agent` subagent on Sonnet (`model: "sonnet"`) with the same prompt instead. That covers Sol missing from the catalog, `delegate_task` unavailable outside T3, and a run that fails for any reason, including a usage or credit limit (`Usage limit reached`, `out of credits`). If the Sonnet run fails too, run the lenses yourself. An audit result that arrives after its replacement has run, or after the review is posted, ends your turn in one line.
-
-The audit agent starts without this conversation, so give it, in its prompt:
-
-- the path to `LENSES.md`, with the instruction to read it in full and run every lens across the whole change
-- the PR URL, the worktree path, and the diff path. On a re-review, also the audit base, with the instruction to audit `git -C <worktree> diff <audit base> HEAD` while reading the full PR for context.
-- the acceptance criteria, quoted with their sources, or the reason there are none
-- the paths of the agent docs and `CODING_STANDARDS.md` files from step 2
-- the existing review threads, so it skips findings already raised. You check the user's own earlier threads yourself, below.
-- the instruction to return findings in the format `LENSES.md` gives and to edit nothing
-
-Verify each finding the audit returns before you keep it: re-read the code in the worktree, and confirm the trigger, the consequence, and the severity against the bar. Merge duplicates that several lenses raise, and drop nitpicks and anything you can't confirm. A finding already raised in another reviewer's open thread stays as a note marked _already raised by @login_, and is left out of every review.
+A finding `audit-change` marks _already raised by @login_ is left out of every review.
 
 On a re-review, also check each blocking finding from the user's earlier auto reviews against the new head. A fixed one is gone. One the author left unfixed and unanswered still stands as blocking. One the author disputed in a reply, instead of fixing, is weighed on the argument: if it holds, drop the finding, and if it doesn't, keep it as a High note marked _disputed by @author_, so the user settles it.
 
-Done when the audit has returned results for all eight lenses, and every finding you kept carries a lens, a severity, a location, a consequence, and evidence.
+Done when `audit-change` has returned its findings and each earlier blocking finding is settled.
 
 ## 4. Request fixes
 

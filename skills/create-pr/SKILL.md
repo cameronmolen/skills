@@ -32,19 +32,29 @@ Two candidates from the same source go to the user. Every later `<base>` in this
 
 Done when `git branch --show-current` reports a feature branch and you hold the base.
 
-## 2. Check coding standards
+## 2. Review the change
 
-Skip when `git ls-files '*CODING_STANDARDS.md'` comes back empty.
+Reviewers' agents audit each PR before a person reads it. Run the same audit now, so its findings get fixed or answered before a reviewer raises them.
 
-Dispatch one subagent on a cheap model (Sonnet, Luna, etc.) to make a quick pass over the change and fix what breaks the standards. Hand it:
+`git add -A`, then save the change with `git diff --cached $(git merge-base HEAD origin/<base>) > "$TMPDIR/review-<branch>.diff"`.
 
-- the path to the `CODING_STANDARDS.md` file;
-- the change: `git add -A`, then `git diff --cached $(git merge-base HEAD origin/<base>)`;
-- the brief: every standard applied to the changed lines, each violation fixed in place, edits confined to code the diff touches; return each fix (file, standard, change) and each violation left unfixed with why.
+A **small change** is under 50 changed lines of app code, meaning code that ships: tests, mocks, fixtures, factories, snapshots, and stories don't count. Read the counts from `git diff --cached --numstat <merge-base>`. PRs that small average under one review comment, so check the change yourself against every `CODING_STANDARDS.md` and agent doc (`AGENTS.md`, `CLAUDE.md`) at the root or above a changed file, and go to Act on findings.
 
-Read its report and its edits; revert any fix that changes behavior rather than conforming to a standard.
+Otherwise invoke the `audit-change` skill with the diff path, this checkout as the worktree, and the **acceptance criteria**: from the ticket when `$ARGUMENTS`, this thread, or the branch name already names one (fetch it), otherwise the request as this thread states it.
 
-Done when the subagent has reported and each of its fixes is reviewed.
+### Act on findings
+
+Settle each finding:
+
+- **Blocking**: fix it.
+- **Note** whose fix is clearly right and inside this change's scope: fix it.
+- **Note** you keep as is: record one line for the description's design decisions (step 6), "Considered X; kept Y because Z", so the reviewer reads the answer before asking.
+- **Note** whose fix is a product or scope call: ask the user, batching every such note into one AskUserQuestion call with your recommended answer first.
+- **Missing demo**: step 6's Demo section settles it.
+
+Record the consumers the audit lists, and any deploy order they need, for the design decisions too. Run focused tests on each fix, then delete the diff file.
+
+Done when every finding is fixed, recorded for the description, or answered by the user, and the tests covering each fix pass.
 
 ## 3. Commit
 
@@ -252,7 +262,7 @@ function expandSkill(command: string): string {
 
 - `## Demo` belongs to frontend-facing changes only; backend, infra, docs, and test-only PRs drop the section. Screenshots and videos you recorded while verifying the change become the demo: replace the TODO line with one `![<what it shows>](<path>)` per file, each path also passed to `--attach` (see Command). With nothing recorded, leave the TODO line in place for the author's screenshots.
 - `**Related Notion ticket:**` takes step 5's ticket URL, or `N/A` when step 5 ended without one.
-- The collapsible section carries the design decisions reviewers need (product, architecture, data model, API, UI, testing, migration, compatibility) and the acceptance criteria that shaped the work — this is where the technical specifics belong. Trivial PRs — copy changes, one-line fixes, dependency bumps, mechanical cleanup — drop the section.
+- The collapsible section carries the design decisions reviewers need (product, architecture, data model, API, UI, testing, migration, compatibility) and the acceptance criteria that shaped the work — this is where the technical specifics belong. It also carries everything step 2 recorded: each kept note's "Considered X; kept Y because Z" line, the consumers, and the deploy order. Trivial PRs — copy changes, one-line fixes, dependency bumps, mechanical cleanup — drop the section when step 2 recorded nothing.
 - The `Terraform plan` section belongs to PRs that change Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`) only; every other PR drops it. Run the plan the way the repo does — a Makefile target, script, or README instructions — falling back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false` in each root module the diff affects, including root modules that call a changed module. Paste from `Terraform will perform the following actions` through the `Plan:` line (or the `No changes.` line), one path line and fenced block per root module. When the plans together run past 60,000 characters (GitHub caps a PR body at 65,536), cut each to its `# <resource> will be ...` lines and its `Plan:` line. Redact any secret that shows in plain text. When the plan can't run (missing credentials, init fails), put `TODO: Add terraform plan output.` in the section and tell the user why.
 
 ### Command
