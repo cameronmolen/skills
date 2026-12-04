@@ -13,7 +13,7 @@ Right after the review posts:
    mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/pr-brief-watch" && touch "${XDG_STATE_HOME:-$HOME/.local/state}/pr-brief-watch/<owner>__<repo>__<n>"
    ```
 
-Tell the user in one line that you'll re-brief the PR when its author responds, then end your turn. A merge or close ends the watch without waking you, and leaves nothing to brief.
+Tell the user in one line that you'll re-brief the PR when its author responds, then end your turn. A merge or close wakes you once and ends the watch. It leaves nothing to brief, so end that turn in one line.
 
 ## On each wake
 
