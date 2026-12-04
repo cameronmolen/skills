@@ -5,7 +5,7 @@ Babysitting ends when the PR is **merged or closed**. Until then it alternates b
 - **Active**: work the PR to **handoff**, meaning CI green, mergeable, and every piece of review feedback **answered** and its human reviewers re-requested (see Review feedback).
 - **Watching**: T3 Code's `watch_pull_request` waits on reviewers and CI for you at no token cost, for hours or days. Each time it messages you, you **wake** and go back to Active.
 
-Babysitting starts with two things, before the first active pass: call `watch_pull_request` with the PR URL, and launch the merge waiter (see Watching). Only comments posted after the call wake you, so watching first leaves no gap between what the active loop reads and what the watch reports. Handoff is where your turn ends and the watch takes over. Merging is always the user's call.
+Babysitting starts by calling `watch_pull_request` with the PR URL, before the first active pass. Only comments posted after the call wake you, so watching first leaves no gap between what the active loop reads and what the watch reports. Handoff is where your turn ends and the watch takes over. Merging is always the user's call.
 
 ## Active loop
 
@@ -23,17 +23,11 @@ Own the terminal for the whole active loop. Consume watcher output in the same t
 
 At handoff, tell the user in a line or two that the PR is at handoff and being watched, then end your turn. T3 Code checks the PR every two minutes and wakes you with a message, so its silence means there is nothing to do. It skips comments from the user's GitHub account, so your own replies won't wake you. The watch lives on the thread's PR link and survives app restarts.
 
-A merge or close ends the watch **without waking you**. The **merge waiter** catches it, launched with the Bash tool, `run_in_background: true`, and `timeout: 7200000`:
-
-```sh
-for i in $(seq 23); do [ "$(gh pr view <PR-URL> --json state --jq .state)" = OPEN ] || break; sleep 300; done; gh pr view <PR-URL> --json state --jq .state
-```
-
-The harness kills background commands at two hours, so the waiter gives up at 115 minutes and prints the state itself. `OPEN` means it timed out: relaunch it, every time, and end your turn. Nothing else moves the ticket on merge, so the waiter runs until it prints `MERGED` or `CLOSED`. It dies with the session; running `/create-pr` again on the branch starts babysitting over from the top.
+A merge or close wakes you once, with a message saying the PR was merged or closed, and ends the watch. That wake is the **end of babysitting** (see below).
 
 ### On each wake
 
-A watch wake is a message headed `Update on pull request #<n>`. Read the PR (`gh pr view <PR> --json headRefOid,state,comments,reviews`) first. A `state` of `MERGED` or `CLOSED` on any wake is handled as the merge waiter's output below. Otherwise drop the **stale** items, the ones that need nothing from you:
+A watch wake is a message headed `Update on pull request #<n>`. Read the PR (`gh pr view <PR> --json headRefOid,state,comments,reviews`) first. A `state` of `MERGED` or `CLOSED` on any wake is the end of babysitting. Otherwise drop the **stale** items, the ones that need nothing from you:
 
 - Checks on a `<sha>` other than the current `headRefOid`. The head's own checks wake you when they finish.
 - A comment already answered (see Review feedback), often by the active loop before a mid-turn wake was delivered.
@@ -56,7 +50,7 @@ A wake with only stale items ends your turn in one line. Before patching, sync w
 
 After handling the items, run the active loop to handoff and end your turn.
 
-The merge waiter's output is the other wake. `MERGED`: run On merge, then report that the PR merged. `CLOSED`: report that it closed without merging. Either way, babysitting is over.
+At the end of babysitting, a merged PR runs On merge, then you report that it merged. A closed PR is reported as closed without merging.
 
 ### On merge
 

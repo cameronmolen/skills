@@ -1,6 +1,6 @@
 # Waking the orchestrator
 
-T3 Code's `watch_pull_request` cannot be the signal. It wakes a thread for free on checks, comments, and conflicts, but a merge ends the watch silently, and a merge is the event you exist to act on. Workers still use it through `create-pr`, so CI and review feedback reach the thread that owns the branch.
+T3 Code's `watch_pull_request` cannot be the signal. It wakes only the thread that links a PR, about that one PR, and the events you act on span the project: a PR opening, a base drifting off the stack, a ticket newly launchable. Workers use it through `create-pr`, so CI, review feedback, and the merge of their own PR reach the thread that owns the branch.
 
 ## The waiter
 
