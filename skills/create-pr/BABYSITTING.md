@@ -26,10 +26,12 @@ At handoff, tell the user in a line or two that the PR is at handoff and being w
 A merge or close ends the watch **without waking you**. The **merge waiter** catches it, launched with the Bash tool, `run_in_background: true`, and `timeout: 7200000`:
 
 ```sh
-for i in $(seq 23); do [ "$(gh pr view <PR-URL> --json state --jq .state)" = OPEN ] || break; sleep 300; done; gh pr view <PR-URL> --json state --jq .state
+<this-skill-dir>/merge-waiter.sh <PR-URL>
 ```
 
-The harness kills background commands at two hours, so the waiter gives up at 115 minutes and prints the state itself. `OPEN` means it timed out: relaunch it, every time, and end your turn. Nothing else moves the ticket on merge, so the waiter runs until it prints `MERGED` or `CLOSED`. It dies with the session; running `/create-pr` again on the branch starts babysitting over from the top.
+It listens for the merge or close with `gh event listen` and prints the PR's state on its last line. The harness kills background commands at two hours, so the waiter gives up at 115 minutes and prints the state itself. `OPEN` means it timed out: relaunch it, every time, and end your turn. Nothing else moves the ticket on merge, so the waiter runs until it prints `MERGED` or `CLOSED`. It dies with the session; running `/create-pr` again on the branch starts babysitting over from the top.
+
+When the listener can't run, the waiter says so and polls every five minutes instead, so its last line still counts. Tell the user about that failure once, when you relaunch it. An exit status of 1 means it couldn't read the PR at all: escalate it as you would a watch that could not read the PR.
 
 ### On each wake
 

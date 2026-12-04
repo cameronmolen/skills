@@ -49,6 +49,9 @@ Some skills call others. Install the ones they need too:
 ## Requirements
 
 - An authenticated [GitHub CLI](https://cli.github.com) (`gh`) for the PR skills.
+  `create-pr` waits for merges with `gh event listen`, which needs gh 2.105.0 or
+  later and an account in the GitHub Event Streams preview. Without them, it
+  falls back to polling.
 - A Notion MCP server for `create-pr`, `create-ticket`, `create-project-tasks`,
   and `orchestrate-project`. `create-project-tasks` also reads Figma designs
   through the Figma MCP server when it is connected.
