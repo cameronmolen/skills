@@ -2,7 +2,7 @@
 name: create-pr
 description: Open a pull request and babysit it until it merges. Use when the user asks to open a PR or babysit one.
 argument-hint: [ENG-xxx]
-allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__t3-code__link_pull_request, mcp__t3-code__send_to_user, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
+allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__notion__notion-get-self, mcp__notion__notion-query-data-sources, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-get-self, mcp__claude_ai_Notion__notion-query-data-sources, mcp__t3-code__link_pull_request, mcp__t3-code__send_to_user, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
 ---
 
 Work the steps in order.
@@ -121,11 +121,18 @@ None of those: search the data source with the Notion search tool (`data_source_
 
 - One clear match: use it.
 - Several plausible matches: ask the user to pick one or create a new ticket.
-- No match: invoke the `create-ticket` skill, passing a plain-language description of the change (the user-facing problem or outcome, why it matters, and any links from this thread), plus the `Team` of any ticket this thread, the stacked-on PR, or an earlier ticket in this session names.
+- No match: invoke the `create-ticket` skill, passing a plain-language description of the change (the user-facing problem or outcome, why it matters, and any links from this thread), plus the `Team` of any ticket this thread, the stacked-on PR, or an earlier ticket in this session names. Then claim it.
+
+To **claim** a ticket this step created, fill in the two fields `create-ticket` leaves blank, since it is the user's work in the current sprint:
+
+1. **Assignee**: the connected Notion user, from `notion-get-self`, written as `["user://<user id>"]`.
+2. **Sprint**: the active sprint for the ticket's `Team`. Query the Sprints data source (`collection://86133bd6-b63a-4993-9bfc-90f56c5a31c5`) with `notion-query-data-sources` in `rows` mode, filtering `Team` `enum_is` the ticket's Team, `Start Date` `date_is_on_or_before` relative `today`, and `End Date` `date_is_on_or_after` relative `today`. `Team` and the dates are the authority; sprint names are inconsistent. Write the row's full page URL as `["<sprint URL>"]`. When the query returns no row or several, ask the user which sprint to use, listing the candidates, or to leave it blank.
+
+Write both in one `notion-update-page` call (`command: "update_properties"`), then fetch the ticket and confirm both read back. Leave `Status` alone; step 7 moves it.
 
 Fetch the ticket and hold its URL, page ID, `ENG-xxx` ID, and title. Step 6 uses the ID in the PR title and the URL in the description; step 7 and BABYSITTING.md's On merge write back to the page ID.
 
-Done when you hold the ticket's URL, page ID, and `ENG-xxx` ID, or the user has declined a ticket and the PR goes out with `N/A`.
+Done when you hold the ticket's URL, page ID, and `ENG-xxx` ID, a ticket this step created reads back with you as `Assignee` and its `Sprint` set (or left blank by the user's choice), or the user has declined a ticket and the PR goes out with `N/A`.
 
 ## 6. Create the PR
 
