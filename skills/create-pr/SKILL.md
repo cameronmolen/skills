@@ -2,7 +2,7 @@
 name: create-pr
 description: Open a pull request and babysit it until it merges. Use when the user asks to open a PR or babysit one.
 argument-hint: [ENG-xxx]
-allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__t3-code__link_pull_request, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
+allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__t3-code__link_pull_request, mcp__t3-code__send_to_user, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
 ---
 
 Work the steps in order.
@@ -46,15 +46,42 @@ Otherwise invoke the `audit-change` skill with the diff path, this checkout as t
 
 Settle each finding:
 
-- **Blocking**: fix it.
-- **Note** whose fix is clearly right and inside this change's scope: fix it.
-- **Note** you keep as is: record one line for the description's design decisions (step 6), "Considered X; kept Y because Z", so the reviewer reads the answer before asking.
-- **Note** whose fix is a product or scope call: ask the user, batching every such note into one AskUserQuestion call with your recommended answer first.
 - **Missing demo**: step 6's Demo section settles it.
+- **Blocking**: fix it.
+- **Clear win**: a note whose fix is right, inside this change's scope, and gives up nothing a reviewer would weigh. Fix it.
+- **Contested**: every other finding. Applying it gives something up (complexity, scope, a behavior change, a guess about intent), or you doubt the finding itself, blocking ones included. Settle it under Contested findings (below).
 
 Record the consumers the audit lists, and any deploy order they need, for the design decisions too. Run focused tests on each fix, then delete the diff file.
 
-Done when every finding is fixed, recorded for the description, or answered by the user, and the tests covering each fix pass.
+### Contested findings
+
+Each contested finding ends with one **outcome** and a row in step 6's decisions log, so the reviewer finds every judgment call already settled:
+
+- **Fixed**: apply it and run focused tests.
+- **Accepted risk**: leave it, and name the risk being accepted.
+- **Follow-up**: leave it, file a ticket with the `create-ticket` skill, and link it.
+- **Won't fix**: the finding is wrong, or not worth it in this change. Say which.
+
+You're **confident** in an outcome when evidence you can cite settles it: a `path:line`, a test, the ticket's acceptance criteria, a written rule, or a consumer the audit found, and the other side's strongest argument fails against that evidence. A call that rests on product intent, priorities, or taste is never confident, however sure you feel, and neither is one where the evidence cuts both ways.
+
+- Confident: carry out the outcome and log its row as decided by `agent`. The user skims those rows and can reopen any of them; a reopened row goes through the debate and is rewritten with the new outcome.
+- Otherwise: debate it.
+
+### Debate
+
+The user takes the reviewer's side of the argument.
+
+1. Send every finding up for debate in one `send_to_user` message, numbered, then end your turn and wait for the reply. For each:
+   - **Finding**: what was flagged, at `path:line`.
+   - **For**: the strongest case for applying it, argued as its advocate would.
+   - **Against**: the strongest case for leaving it.
+   - **My call**: one outcome, and why.
+2. Settle each finding from the reply. When the user agrees, or their argument answers yours, take their outcome. Otherwise rebut once, naming the specific risk their answer leaves open; their next answer is final.
+3. Carry out the outcome and log its row as decided by `user`.
+
+When you run as a delegated task or a child thread, ask the findings up for debate in one AskUserQuestion call instead, each with your recommended outcome as the first option, and create no PR until it's answered. The answer is the outcome.
+
+Done when every blocking and clear-win finding is fixed, every contested finding has an outcome and a decisions-log row, every debate has the user's final answer, and the tests covering each fix pass.
 
 ## 3. Commit
 
@@ -262,7 +289,19 @@ function expandSkill(command: string): string {
 
 - `## Demo` belongs to frontend-facing changes only; backend, infra, docs, and test-only PRs drop the section. Screenshots and videos you recorded while verifying the change become the demo: replace the TODO line with one `![<what it shows>](<path>)` per file, each path also passed to `--attach` (see Command). With nothing recorded, leave the TODO line in place for the author's screenshots.
 - `**Related Notion ticket:**` takes step 5's ticket URL, or `N/A` when step 5 ended without one.
-- The collapsible section carries the design decisions reviewers need (product, architecture, data model, API, UI, testing, migration, compatibility) and the acceptance criteria that shaped the work — this is where the technical specifics belong. It also carries everything step 2 recorded: each kept note's "Considered X; kept Y because Z" line, the consumers, and the deploy order. Trivial PRs — copy changes, one-line fixes, dependency bumps, mechanical cleanup — drop the section when step 2 recorded nothing.
+- The collapsible section carries the design decisions reviewers need (product, architecture, data model, API, UI, testing, migration, compatibility) and the acceptance criteria that shaped the work — this is where the technical specifics belong. It also carries everything step 2 recorded: the consumers, the deploy order, and the **decisions log**, a `#### Decisions` table with one row per contested finding. Trivial PRs — copy changes, one-line fixes, dependency bumps, mechanical cleanup — drop the section when step 2 recorded nothing.
+
+  ```md
+  #### Decisions
+
+  | Finding | Outcome | Decided by | Why |
+  |---|---|---|---|
+  | Retry on 429 has no cap (`client.rb:42`) | Accepted risk | user | Partner caps us at 10 rps; the worst case is a slow job, not an outage |
+  | N+1 in `HostsController#index` | Follow-up: [ENG-1234](<ticket URL>) | user | The fix touches serializers outside this PR |
+  | `PriceFormatter` has no direct spec (`price_formatter.rb:12`) | Won't fix | agent | `listing_spec.rb:40` covers every branch through its only caller |
+  ```
+
+  Once the PR is open, change the log by rewriting the body: `gh pr view <PR> --json body --jq .body > "$TMPDIR/body-<branch>.md"`, edit the table there (adding the heading and table when the PR has none), then `gh pr edit <PR> --body-file "$TMPDIR/body-<branch>.md"`.
 - The `Terraform plan` section belongs to PRs that change Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`) only; every other PR drops it. Run the plan the way the repo does — a Makefile target, script, or README instructions — falling back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false` in each root module the diff affects, including root modules that call a changed module. Paste from `Terraform will perform the following actions` through the `Plan:` line (or the `No changes.` line), one path line and fenced block per root module. When the plans together run past 60,000 characters (GitHub caps a PR body at 65,536), cut each to its `# <resource> will be ...` lines and its `Plan:` line. Redact any secret that shows in plain text. When the plan can't run (missing credentials, init fails), put `TODO: Add terraform plan output.` in the section and tell the user why.
 
 ### Command
@@ -283,7 +322,7 @@ Link the PR to this thread with `link_pull_request` as soon as you hold its URL,
 t3_thread_update({action: "rename", title: "<PR title>"})
 ```
 
-Done when you hold a linked PR URL, its `baseRefName` is step 1's base (name it when you report the PR), the thread title contains the ticket's `ENG-xxx` ID or matches the PR title, every placeholder comment in the body has resolved to real content or `N/A`, and every recorded demo file shows in the body as an uploaded asset.
+Done when you hold a linked PR URL, its `baseRefName` is step 1's base (name it when you report the PR), the thread title contains the ticket's `ENG-xxx` ID or matches the PR title, every placeholder comment in the body has resolved to real content or `N/A`, the decisions log carries every row step 2 recorded, and every recorded demo file shows in the body as an uploaded asset.
 
 ## 7. Append the PR to the Notion ticket
 

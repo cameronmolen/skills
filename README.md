@@ -23,7 +23,7 @@ npx skills add cameronmolen/skills --skill create-pr
 | Skill | Say | What it does |
 |---|---|---|
 | `audit-change` | "audit this diff" | Runs one agent over a change through eight review lenses (criteria, completeness, security, performance, compatibility, tests, standards, maintainability), and returns the findings that hold up against the code. |
-| `create-pr` | "open a PR" | Reviews the current changes the way reviewers' agents will and fixes what it finds, then opens a PR, links its Notion ticket, and babysits it through CI and review until it merges. |
+| `create-pr` | "open a PR" | Reviews the current changes the way reviewers' agents will, fixes what it finds, and debates you on the judgment calls, then opens a PR with a log of those decisions, links its Notion ticket, and babysits it through CI and review until it merges. |
 | `create-project-tasks` | `/create-project-tasks` | Grills you on a Notion project's design, then creates its tasks with acceptance criteria, Figma links, code locations, and a dependency graph. |
 | `create-ticket` | "create a ticket" | Asks for the details only you know, then files one ticket in a Notion tasks database. |
 | `drive-browser` | `/drive-browser` | Loads the agent guide that ships with your `ardia` CLI, then does the task in your own Ardia browser with your tabs and logins. |
@@ -53,9 +53,10 @@ Some skills call others. Install the ones they need too:
   and `orchestrate-project`. `create-project-tasks` also reads Figma designs
   through the Figma MCP server when it is connected.
 - [T3 Code](https://t3.codes) for `watch-review-requests` and
-  `orchestrate-project`, which launch threads. `audit-change` runs its audit on
-  GPT through T3 Code's Codex provider (Terra by default, Sol for `pr-brief`),
-  and on a Sonnet subagent when that's unavailable.
+  `orchestrate-project`, which launch threads, and for `create-pr`, which
+  debates with you and watches its PR through T3 Code's tools. `audit-change`
+  runs its audit on GPT through T3 Code's Codex provider (Terra by default, Sol
+  for `pr-brief`), and on a Sonnet subagent when that's unavailable.
 - Claude Code's Artifact tool for `html-upload` to publish Claude artifacts.
   Without it, `html-upload` falls back to postplan.dev.
 - `python3` for `watch-review-requests` and `html-communication`, and Node.js
