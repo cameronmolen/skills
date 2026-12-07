@@ -71,7 +71,8 @@ For each item, pick the response:
 - **Actionable and clearly correct**: patch locally, run focused checks, commit, push. The reply names the commit SHA and what changed. Push before replying so the SHA exists, and when one push covers several threads, answer each of them.
 - **A question the code, diff, ticket, or this session answers**: the reply is the answer, pointing at the file or line that shows it.
 - **Already addressed, outdated, or mistaken**: the reply says so and why, citing the commit or code.
-- **Unsure**: ask the user with AskUserQuestion, and put your recommended responses first among the options. You're unsure when you don't know the answer, when the feedback can be read more than one way, when you'd push back on it, or when whether to implement it is a product or scope call. Batch the open items into one AskUserQuestion call. The user's answer becomes the reply, and a patch too when they choose one.
+- **Contested**: you'd push back on it, or applying it gives something up. Settle it as SKILL.md step 2's Contested findings does, then add its row to the decisions log in the PR body (SKILL.md step 6). The reply states the outcome and why; a `Fixed` outcome is patched and pushed first, as above.
+- **Unsure**: the feedback can be read more than one way, or it asks something you can't answer. Ask the user with AskUserQuestion, batching the open items into one call with your recommended responses first among the options. The user's answer becomes the reply, and a patch too when they choose one.
 
 Resolve each inline thread in the same command that posts your reply (below). The one exception is a reply that asks the reviewer something back: that thread stays open, waiting on them. A new comment on a thread you already resolved is fresh feedback that needs answering. Top-level comments and review bodies can't be resolved. They count as answered once a later PR comment from the author responds to them.
 
