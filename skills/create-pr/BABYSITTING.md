@@ -66,8 +66,9 @@ Done when a re-fetch shows `Status` at `In verification`, or at the untouched va
 
 Every piece of feedback from a reviewer, human or bot, ends up **answered**. That means a reply is posted on it, and if it's an inline thread, the thread is resolved. Resolve human reviewers' threads too: the re-request below is what hands the PR back to them. Write each reply with the `leaving-pr-comments` skill, then post it with the commands below.
 
-For each item, pick the response:
+For each item, pick the response, checking for churn first:
 
+- **Churn**: the finding sits in code an earlier review fix on this PR changed (`git blame` names the commit). That fix opened this finding, so the approach is in question along with the line, and one more patch in the same place tends to open the next finding. It is contested and never confident: take it to SKILL.md step 2's Debate, where your call weighs a change of approach and moving the piece out of this PR against another patch.
 - **Actionable and clearly correct**: patch locally, run focused checks, commit, push. The reply names the commit SHA and what changed. Push before replying so the SHA exists, and when one push covers several threads, answer each of them.
 - **A question the code, diff, ticket, or this session answers**: the reply is the answer, pointing at the file or line that shows it.
 - **Already addressed, outdated, or mistaken**: the reply says so and why, citing the commit or code.
@@ -129,6 +130,13 @@ Once reviews and CI are handled, read `mergeable`, `mergeStateStatus`, `reviewDe
 ## Fixes made during the loop
 
 Keep each fix minimal and tied to the CI, review, or mergeability issue raised on the PR. Name that issue in the commit message, and push to the PR branch as SKILL.md step 4 does.
+
+The reviewer's agent audits every push as it audited the first, so audit your fixes before they go out. Once they're committed, the **fix diff** is `git diff origin/<branch> HEAD`: everything the next push adds. A merge of the base goes out in a push of its own, so the fix diff holds only your changes. Review the fix diff as SKILL.md step 2 reviews a change:
+
+- Small by step 2's measure: check it yourself against the same standards and agent docs.
+- Otherwise: invoke the `audit-change` skill with the PR's whole diff (`git diff $(git merge-base HEAD origin/<base>) HEAD`, saved to a file), this checkout as the worktree, the acceptance criteria, the PR URL, the commit at `origin/<branch>` as the audit base, and the unresolved threads as the review threads.
+
+Settle the findings as step 2's Act on findings does, then push.
 
 ## Escalation
 
