@@ -1,8 +1,8 @@
 ---
 name: create-pr
-description: Open a pull request and babysit it until it merges. Use when the user asks to open a PR or babysit one.
+description: Open a pull request and babysit it until it merges. Use when opening any PR or babysitting one.
 argument-hint: [ENG-xxx]
-allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__notion__notion-get-self, mcp__notion__notion-query-data-sources, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-get-self, mcp__claude_ai_Notion__notion-query-data-sources, mcp__t3-code__link_pull_request, mcp__t3-code__send_to_user, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
+allowed-tools: Agent, Bash, Read, Edit, MultiEdit, Glob, Grep, AskUserQuestion, ToolSearch, Skill, mcp__notion__notion-fetch, mcp__notion__notion-search, mcp__notion__notion-update-page, mcp__notion__notion-create-pages, mcp__notion__notion-get-self, mcp__notion__notion-query-data-sources, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__claude_ai_Notion__notion-update-page, mcp__claude_ai_Notion__notion-create-pages, mcp__claude_ai_Notion__notion-get-self, mcp__claude_ai_Notion__notion-query-data-sources, mcp__t3-code__link_pull_request, mcp__t3-code__t3_thread_update, mcp__t3-code__watch_pull_request, mcp__t3-code__unwatch_pull_request
 ---
 
 Work the steps in order.
@@ -69,17 +69,13 @@ You're **confident** in an outcome when evidence you can cite settles it: a `pat
 
 ### Debate
 
-The user takes the reviewer's side of the argument.
+The user takes the reviewer's side of the argument, answering through AskUserQuestion. Its dialog can hide everything else on screen, so each question stands on its own.
 
-1. Send every finding up for debate in one `send_to_user` message, numbered, then end your turn and wait for the reply. For each:
-   - **Finding**: what was flagged, at `path:line`.
-   - **For**: the strongest case for applying it, argued as its advocate would.
-   - **Against**: the strongest case for leaving it.
-   - **My call**: one outcome, and why.
-2. Settle each finding from the reply. When the user agrees, or their argument answers yours, take their outcome. Otherwise rebut once, naming the specific risk their answer leaves open; their next answer is final.
+1. Ask every finding up for debate with AskUserQuestion, one question per finding and up to four per call; ask the rest in further calls once each is answered. For each:
+   - **Question**: what was flagged, at `path:line`, and what applying it would give up.
+   - **Options**: your call first, labeled with its outcome and `(Recommended)`, its description your case for it. Then the strongest competing outcome, its description the strongest case for it, argued as its advocate would. Add a third outcome only when it is a real contender.
+2. Settle each finding from the answer. A chosen option is the user's outcome. A typed answer is their argument: when it answers yours, take their outcome; otherwise rebut once in a follow-up AskUserQuestion that names the specific risk their answer leaves open, with their outcome and yours as the options. That answer is final.
 3. Carry out the outcome and log its row as decided by `user`.
-
-When you run as a delegated task or a child thread, ask the findings up for debate in one AskUserQuestion call instead, each with your recommended outcome as the first option, and create no PR until it's answered. The answer is the outcome.
 
 Done when every blocking and clear-win finding is fixed, every contested finding has an outcome and a decisions-log row, every debate has the user's final answer, and the tests covering each fix pass.
 
