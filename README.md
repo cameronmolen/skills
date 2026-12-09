@@ -30,10 +30,10 @@ npx skills add cameronmolen/skills --skill create-pr
 | `html-communication` | "write this up in HTML" | Writes a report, dashboard, plan, spec, or diagram as one HTML page, and uploads it for sharing. |
 | `html-prototype` | "prototype this" | Copies the real product page from its code into one clickable HTML file, highlights the change, and puts every state one click away. |
 | `html-upload` | "share this HTML" | Publishes an HTML file as a Claude artifact (or to postplan.dev when artifacts are unavailable), revises an existing link, or reads one back. |
+| `launch-video` | `/launch-video` | Turns a feature or release into a 10–30 second launch video, built from frozen pages or screen recordings of the real product, with camera moves, captions, and an outro card. |
 | `leaving-pr-comments` | (automatic) | Formats comments that an agent posts on your behalf. |
 | `orchestrate-project` | `/orchestrate-project` | Runs a Notion project as one stacked PR chain, with one worker thread per ticket and GitHub updates polled through `gh` after you approve the plan. |
 | `pr-brief` | "review this PR" | Audits someone else's PR with `audit-change`, requests changes on clear problems, then briefs you on risk and blast radius with a recommended verdict and posts the review you pick. |
-| `retro` | `/retro` | Reads this repo's past agent sessions for friction, and suggests fixes to docs, checks, and tooling. |
 | `watch-review-requests` | `/watch-review-requests` | Watches GitHub for PRs that request your review, and launches a T3 Code thread that briefs each one. |
 | `writing-for-agents` | (automatic) | Style guide for anything an agent reads: skills, `AGENTS.md`, and `CLAUDE.md`. |
 
@@ -43,7 +43,6 @@ Some skills call others. Install the ones they need too:
 - `html-communication` and `html-prototype` use `html-upload`.
 - `orchestrate-project` uses `create-pr`, and runs tickets that `create-project-tasks` writes.
 - `pr-brief` uses `audit-change` and `leaving-pr-comments`.
-- `retro` uses `writing-for-agents`.
 - `watch-review-requests` uses `pr-brief`.
 
 ## Requirements
@@ -61,3 +60,7 @@ Some skills call others. Install the ones they need too:
   Without it, `html-upload` falls back to postplan.dev.
 - `python3` for `watch-review-requests` and `html-communication`, and Node.js
   for `orchestrate-project` and the postplan.dev fallback in `html-upload`.
+- Node.js 20.11+, `ffmpeg`, `playwright-core`, and a Chromium or Google Chrome
+  for `launch-video`. It uses the product's own `playwright-core` when present,
+  else one installed once with
+  `npm i --prefix ~/.cache/launch-video playwright-core`.
