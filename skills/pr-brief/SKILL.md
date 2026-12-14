@@ -62,7 +62,7 @@ The user's own working tree stays untouched.
 
 ## 3. Audit the change
 
-Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`, then invoke the `audit-change` skill with model `sol` and:
+Save the diff beside the worktree with `gh pr diff <PR> > "$TMPDIR/pr-brief/<repo>-<n>.diff"`, then invoke the `audit-change` skill with model Sol/Astra and:
 
 - the diff path, the worktree path, and the PR URL; on a re-review, also the audit base;
 - the acceptance criteria, quoted with their sources, or the reason there are none;
