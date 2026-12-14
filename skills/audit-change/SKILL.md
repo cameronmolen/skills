@@ -13,7 +13,7 @@ The calling skill or the user supplies:
 - **diff**: the path to a saved diff of the change;
 - **worktree**: a checkout at the change's head;
 - **acceptance criteria**: quoted with their source (description, ticket, or request), or the reason there are none;
-- **model**: `terra` unless the caller names another GPT model, such as `sol`.
+- **model**: Sol/Astra unless the caller names another GPT model.
 
 And, when the caller has them:
 
@@ -31,7 +31,7 @@ Done when you hold every such path.
 
 Run the audit as one **audit agent** on the GPT model through Codex. Look up the newest model of that name and its provider instance with `orchestrator_capabilities` (search the name), then call `delegate_task` with:
 
-- that `target`, with options `serviceTier: "default"` (`priority` is fast mode) and, for Terra, `reasoningEffort: "medium"`;
+- that `target`, with option `serviceTier: "default"` (`priority` is fast mode);
 - `mode: "async"`, `role: "review"`;
 - a `clientRequestId` of `audit-<repo>-<first 8 of git hash-object on the diff>`.
 

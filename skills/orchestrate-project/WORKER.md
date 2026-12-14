@@ -97,9 +97,9 @@ restacks and answers to your questions.
 - Read the Notion ticket in full, including its acceptance criteria.
 - Implement it. Follow the repo's CLAUDE.md.
 - Lint changed files, then run the tests.
-- Ask the newest GPT Sol model to review your change. Look up its provider
+- Ask the newest GPT Sol/Astra model to review your change. Look up its provider
   instance and model id with T3's orchestrator_capabilities, then call
-  delegate_task with that target. When Sol is missing from the catalog, or
+  delegate_task with that target. When neither is in the catalog, or
   its run fails on a usage or credit limit, run the same review as an Agent
   subagent on Sonnet (model: "sonnet") instead. Hand the reviewer the
   ticket's acceptance criteria and the change:

@@ -54,8 +54,8 @@ Some skills call others. Install the ones they need too:
 - [T3 Code](https://t3.codes) for `watch-review-requests` and
   `orchestrate-project`, which launch threads, and for `create-pr`, which
   debates with you and watches its PR through T3 Code's tools. `audit-change`
-  runs its audit on GPT through T3 Code's Codex provider (Terra by default, Sol
-  for `pr-brief`), and on a Sonnet subagent when that's unavailable.
+  runs its audit on GPT Sol/Astra through T3 Code's Codex provider, and on a
+  Sonnet subagent when that's unavailable.
 - Claude Code's Artifact tool for `html-upload` to publish Claude artifacts.
   Without it, `html-upload` falls back to postplan.dev.
 - `python3` for `watch-review-requests` and `html-communication`, and Node.js
