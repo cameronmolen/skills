@@ -291,6 +291,14 @@ function expandSkill(command: string): string {
 #### Other Description Sections
 
 - `## Demo` belongs to frontend-facing changes only; backend, infra, docs, and test-only PRs drop the section. Screenshots and videos you recorded while verifying the change become the demo: replace the TODO line with one `![<what it shows>](<path>)` per file, each path also passed to `--attach` (see Command). With nothing recorded, leave the TODO line in place for the author's screenshots.
+
+  A change to a screen that already exists shows it **before and after**. Shoot the before from the base, in a worktree at `origin/<base>` run the same way or an environment that runs the base, such as staging, at the same URL, data, page state, and window size as the after shot. Put each pair in a table:
+
+  ```md
+  | Before | After |
+  | --- | --- |
+  | ![<screen> before](<path>) | ![<screen> after](<path>) |
+  ```
 - `**Related Notion ticket:**` takes step 5's ticket URL, or `N/A` when step 5 ended without one.
 - The collapsible section carries the design decisions reviewers need (product, architecture, data model, API, UI, testing, migration, compatibility) and the acceptance criteria that shaped the work — this is where the technical specifics belong. It also carries everything step 2 recorded: the consumers, the deploy order, and the **decisions log**, a `#### Decisions` table with one row per contested finding. Trivial PRs — copy changes, one-line fixes, dependency bumps, mechanical cleanup — drop the section when step 2 recorded nothing.
 
@@ -305,7 +313,7 @@ function expandSkill(command: string): string {
   ```
 
   Once the PR is open, change the log by rewriting the body: `gh pr view <PR> --json body --jq .body > "$TMPDIR/body-<branch>.md"`, edit the table there (adding the heading and table when the PR has none), then `gh pr edit <PR> --body-file "$TMPDIR/body-<branch>.md"`.
-- The `Terraform plan` section belongs to PRs that change Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`) only; every other PR drops it. Run the plan the way the repo does — a Makefile target, script, or README instructions — falling back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false` in each root module the diff affects, including root modules that call a changed module. Paste from `Terraform will perform the following actions` through the `Plan:` line (or the `No changes.` line), one path line and fenced block per root module. When the plans together run past 60,000 characters (GitHub caps a PR body at 65,536), cut each to its `# <resource> will be ...` lines and its `Plan:` line. Redact any secret that shows in plain text. When the plan can't run (missing credentials, init fails), put `TODO: Add terraform plan output.` in the section and tell the user why.
+- The `Terraform plan` section belongs to PRs that change Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`) only; every other PR drops it. Run the plan the way the repo does — a Makefile target, script, or README instructions — falling back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false` in each root module the diff affects, including root modules that call a changed module. Paste from `Terraform will perform the following actions` through the `Plan:` line (or the `No changes.` line), one path line and fenced block per root module. When the plans together run past 60,000 characters (GitHub caps a PR body at 65,536), cut each to its `# <resource> will be ...` lines and its `Plan:` line, and end the section with `Full plan: Terraform Plan artifact.` Redact any secret that shows in plain text. The uncut plans also go in the `Terraform Plan` artifact (below). When the plan can't run (missing credentials, init fails), put `TODO: Add terraform plan output.` in the section and tell the user why.
 
 ### Command
 
@@ -325,7 +333,17 @@ Link the PR to this thread with `link_pull_request` as soon as you hold its URL,
 t3_thread_update({action: "rename", title: "<PR title>"})
 ```
 
-Done when you hold a linked PR URL, its `baseRefName` is step 1's base (name it when you report the PR), the thread title contains the ticket's `ENG-xxx` ID or matches the PR title, every placeholder comment in the body has resolved to real content or `N/A`, the decisions log carries every row step 2 recorded, and every recorded demo file shows in the body as an uploaded asset.
+### Terraform Plan artifact
+
+When the PR changes Terraform, also publish the full plans as the PR artifact `Terraform Plan`, shown on the PR's Artifacts tab. Reviewers see the tab only after turning on GitHub's "Pull Request Artifacts" feature preview, so the body's section stays. Write a Markdown file with one `### <root module path>` heading and fenced `text` block per root module, holding the plan output uncut and with secrets redacted as in the body, then publish it against the pushed head. The PUT creates the artifact, or replaces yours on a later push:
+
+```sh
+gh api -X PUT 'repos/<owner>/<repo>/pulls/<PR>/artifacts/Terraform%20Plan' -f type=generic -f commit_oid="$(git rev-parse HEAD)" -F body=@"$TMPDIR/terraform-plan-<branch>.md"
+```
+
+A PUT that fails (a 404 means the repo doesn't serve artifacts) is reported with its error, and the step carries on.
+
+Done when you hold a linked PR URL, its `baseRefName` is step 1's base (name it when you report the PR), the thread title contains the ticket's `ENG-xxx` ID or matches the PR title, every placeholder comment in the body has resolved to real content or `N/A`, the decisions log carries every row step 2 recorded, every recorded demo file shows in the body as an uploaded asset, and a Terraform PR's `Terraform Plan` artifact is published on the head commit or its failure reported.
 
 ## 7. Append the PR to the Notion ticket
 

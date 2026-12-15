@@ -136,7 +136,7 @@ The reviewer's agent audits every push as it audited the first, so audit your fi
 - Small by step 2's measure: check it yourself against the same standards and agent docs.
 - Otherwise: invoke the `audit-change` skill with the PR's whole diff (`git diff $(git merge-base HEAD origin/<base>) HEAD`, saved to a file), this checkout as the worktree, the acceptance criteria, the PR URL, the commit at `origin/<branch>` as the audit base, and the unresolved threads as the review threads.
 
-Settle the findings as step 2's Act on findings does, then push.
+Settle the findings as step 2's Act on findings does, then push. When the push changes Terraform, re-publish the `Terraform Plan` artifact against the new head (SKILL.md step 6).
 
 ## Escalation
 

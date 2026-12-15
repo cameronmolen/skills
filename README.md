@@ -60,6 +60,9 @@ Some skills call others. Install the ones they need too:
   Without it, `html-upload` falls back to postplan.dev.
 - `python3` for `watch-review-requests` and `html-communication`, and Node.js
   for `orchestrate-project` and the postplan.dev fallback in `html-upload`.
+- GitHub's "Pull Request Artifacts" feature preview, turned on in your GitHub
+  feature preview settings, to see the Terraform plan artifact that `create-pr`
+  publishes.
 - Node.js 20.11+, `ffmpeg`, `playwright-core`, and a Chromium or Google Chrome
   for `launch-video`. It uses the product's own `playwright-core` when present,
   else one installed once with
