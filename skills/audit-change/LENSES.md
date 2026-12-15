@@ -2,7 +2,16 @@
 
 Each **lens** is one angle a change is audited from. The audit agent runs every lens across the whole change, and the agent that runs `audit-change` uses the bar and evidence rules below to verify what it returns.
 
-Audit with **mistrust**: assume the PR is wrong until the code shows otherwise. The description, the ticket, the tests, and the author's comments are claims to check against the code. A passing test proves only what it asserts, and "no behavior change" is a claim like any other. Read every changed file in full, beyond its hunks, and follow callers and callees through the worktree until you've confirmed or ruled out each problem.
+Audit with **mistrust**: assume the PR is wrong until the code shows otherwise. The description, the ticket, the tests, the author's comments, and the PR's artifacts are claims to check against the code. A passing test proves only what it asserts, and "no behavior change" is a claim like any other. Read every changed file in full, beyond its hunks, and follow callers and callees through the worktree until you've confirmed or ruled out each problem.
+
+**Artifacts** are Markdown or HTML reports that people and agents attach to a PR beside its description: verification results, demos, performance analyses, review summaries. With a PR URL, read the ones that describe its head commit. The filter swaps inlined images for `data:…`, since one screenshot can run to megabytes:
+
+```sh
+gh api 'repos/<owner>/<repo>/pulls/<n>/artifacts?per_page=100' -H 'X-GitHub-Api-Version: 2026-03-10' --jq '.[] |
+  "## \(.name) · \(.type) · @\(.creator.login) · \(.commit_oid // "no commit")\n\(.body | gsub("data:[A-Za-z0-9+/=;:,._-]{200,}"; "data:…"))\n"'
+```
+
+An error means the repo has no artifacts to read. An artifact marked `no commit` may describe an earlier version of the change, so check its claims against the head like any other.
 
 ## The bar
 
@@ -26,7 +35,7 @@ Check the code against every acceptance criterion you were given. A criterion th
 
 ### Completeness
 
-Check that the change does the whole job. Look for every other place the same change is needed but missing: sibling call sites, the other platforms and layouts, error, empty, and loading states, a migration's backfill, config and env vars, docs the change makes wrong, and a `TODO` left in a path that ships. When the diff changes frontend UI (components, styles, templates, or user-facing copy) and neither the description nor the author's comments attach a demo (screenshot, recording, or video link), report a missing demo as a blocking finding on the PR as a whole, located at `PR` instead of `path:line`. Its consequence is that the reviewer has to judge the UI change without seeing it, and its fix is a short recording or before-and-after screenshots.
+Check that the change does the whole job. Look for every other place the same change is needed but missing: sibling call sites, the other platforms and layouts, error, empty, and loading states, a migration's backfill, config and env vars, docs the change makes wrong, and a `TODO` left in a path that ships. When the diff changes frontend UI (components, styles, templates, or user-facing copy) and no demo (screenshot, recording, or video link) appears in the description, the author's comments, or an artifact, report a missing demo as a blocking finding on the PR as a whole, located at `PR` instead of `path:line`. Its consequence is that the reviewer has to judge the UI change without seeing it, and its fix is a short recording or before-and-after screenshots.
 
 ### Security
 
