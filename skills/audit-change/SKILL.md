@@ -17,7 +17,7 @@ The calling skill or the user supplies:
 
 And, when the caller has them:
 
-- **PR**: its URL, so the lenses read its description and comments;
+- **PR**: its URL, so the lenses read its description, comments, and artifacts;
 - **audit base**: a commit; the lenses audit `git -C <worktree> diff <audit base> HEAD`, reading the full diff for context;
 - **review threads**: existing threads on the PR, so a finding someone already raised is marked rather than reported fresh.
 
