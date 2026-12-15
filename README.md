@@ -23,7 +23,7 @@ npx skills add cameronmolen/skills --skill create-pr
 | Skill | Say | What it does |
 |---|---|---|
 | `audit-change` | "audit this diff" | Runs one agent over a change through eight review lenses (criteria, completeness, security, performance, compatibility, tests, standards, maintainability), and returns the findings that hold up against the code. |
-| `create-pr` | "open a PR" | Reviews the current changes the way reviewers' agents will, fixes what it finds, and debates you on the judgment calls, then opens a PR with a log of those decisions, links its Notion ticket, and babysits it through CI and review until it merges. |
+| `create-pr` | "open a PR" | Reviews the current changes the way reviewers' agents will, fixes what it finds, and debates you on the judgment calls, then opens a PR with a log of those decisions, publishes its full Terraform plan as a PR artifact, links its Notion ticket, and babysits it through CI and review until it merges. |
 | `create-project-tasks` | `/create-project-tasks` | Grills you on a Notion project's design, then creates its tasks with acceptance criteria, Figma links, code locations, and a dependency graph. |
 | `create-ticket` | "create a ticket" | Asks for the details only you know, then files one ticket in a Notion tasks database. |
 | `drive-browser` | `/drive-browser` | Loads the agent guide that ships with your `ardia` CLI, then does the task in your own Ardia browser with your tabs and logins. |
@@ -60,6 +60,9 @@ Some skills call others. Install the ones they need too:
   Without it, `html-upload` falls back to postplan.dev.
 - `python3` for `watch-review-requests` and `html-communication`, and Node.js
   for `orchestrate-project` and the postplan.dev fallback in `html-upload`.
+- GitHub's "Pull Request Artifacts" feature preview, turned on in your GitHub
+  feature preview settings, to see the Terraform plan artifact that `create-pr`
+  publishes.
 - Node.js 20.11+, `ffmpeg`, `playwright-core`, and a Chromium or Google Chrome
   for `launch-video`. It uses the product's own `playwright-core` when present,
   else one installed once with

@@ -4,14 +4,14 @@ Each **lens** is one angle a change is audited from. The audit agent runs every 
 
 Audit with **mistrust**: assume the PR is wrong until the code shows otherwise. The description, the ticket, the tests, the author's comments, and the PR's artifacts are claims to check against the code. A passing test proves only what it asserts, and "no behavior change" is a claim like any other. Read every changed file in full, beyond its hunks, and follow callers and callees through the worktree until you've confirmed or ruled out each problem.
 
-**Artifacts** are Markdown or HTML reports that people and agents attach to a PR beside its description: verification results, demos, performance analyses, review summaries. With a PR URL, read the ones that describe its head commit. The filter swaps inlined images for `data:…`, since one screenshot can run to megabytes:
+**Artifacts** are Markdown or HTML reports that people and agents attach to a PR beside its description: verification results, demos, performance analyses, review summaries. With a PR URL, read the newest version of each, whatever commit it was published for, so a demo published before the latest push still counts. The filter drops scripts and styles and swaps inlined images for `data:…`, since one HTML report of screenshots can run to megabytes:
 
 ```sh
-gh api 'repos/<owner>/<repo>/pulls/<n>/artifacts?per_page=100' -H 'X-GitHub-Api-Version: 2026-03-10' --jq '.[] |
-  "## \(.name) · \(.type) · @\(.creator.login) · \(.commit_oid // "no commit")\n\(.body | gsub("data:[A-Za-z0-9+/=;:,._-]{200,}"; "data:…"))\n"'
+gh api 'repos/<owner>/<repo>/pulls/<n>/artifacts?commit_oid=all&per_page=100' --paginate --jq '.[] |
+  "## \(.name) · \(.type) · @\(.creator.login) · \(.commit_oid // "no commit")\n\(.body | gsub("<(script|style)\\b[\\s\\S]*?</(script|style)>"; ""; "i") | gsub("data:[A-Za-z0-9+/=;:,._-]{200,}"; "data:…"))\n"'
 ```
 
-An error means the repo has no artifacts to read. An artifact marked `no commit` may describe an earlier version of the change, so check its claims against the head like any other.
+A 404 means GitHub doesn't serve artifacts for the repo, so there are none to read. An artifact published for an earlier commit, or for none, may describe an earlier version of the change, so check its claims against the head.
 
 ## The bar
 
