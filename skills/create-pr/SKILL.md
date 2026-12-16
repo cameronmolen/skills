@@ -146,7 +146,7 @@ Write the summary in plain language describing the user-facing symptom or outcom
 
 ### Description
 
-````md
+```md
 <!-- Summary -->
 
 ## Demo
@@ -160,17 +160,7 @@ TODO: Add screenshots and/or videos for frontend-facing changes.
 
 <!-- Include full breakdown of architectural and design decisions and acceptance criteria here -->
 </details>
-
-<details>
-<summary>Terraform plan</summary>
-
-<!-- Root module path -->
-
-```text
-<!-- terraform plan output -->
 ```
-</details>
-````
 
 #### Summary
 
@@ -313,7 +303,6 @@ function expandSkill(command: string): string {
   ```
 
   Once the PR is open, change the log by rewriting the body: `gh pr view <PR> --json body --jq .body > "$TMPDIR/body-<branch>.md"`, edit the table there (adding the heading and table when the PR has none), then `gh pr edit <PR> --body-file "$TMPDIR/body-<branch>.md"`.
-- The `Terraform plan` section belongs to PRs that change Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`) only; every other PR drops it. Run the plan the way the repo does — a Makefile target, script, or README instructions — falling back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false` in each root module the diff affects, including root modules that call a changed module. Paste from `Terraform will perform the following actions` through the `Plan:` line (or the `No changes.` line), one path line and fenced block per root module. When the plans together run past 60,000 characters (GitHub caps a PR body at 65,536), cut each to its `# <resource> will be ...` lines and its `Plan:` line, and end the section with `Full plan: Terraform Plan artifact.` Redact any secret that shows in plain text. The uncut plans also go in the `Terraform Plan` artifact (below). When the plan can't run (missing credentials, init fails), put `TODO: Add terraform plan output.` in the section and tell the user why.
 
 ### Command
 
@@ -335,7 +324,9 @@ t3_thread_update({action: "rename", title: "<PR title>"})
 
 ### Terraform Plan artifact
 
-When the PR changes Terraform, also publish the full plans as the PR artifact `Terraform Plan`, shown on the PR's Artifacts tab. Reviewers see the tab only after turning on GitHub's "Pull Request Artifacts" feature preview, so the body's section stays. Write a Markdown file with one `### <root module path>` heading and fenced `text` block per root module, holding the plan output uncut and with secrets redacted as in the body, then publish it against the pushed head. The PUT creates the artifact, or replaces yours on a later push:
+When the PR changes Terraform (`.tf`, `.tfvars`, `.terraform.lock.hcl`), publish the full plans only as the `Terraform Plan` PR artifact. Run the repo's plan command (Makefile target, script, or README instructions) for each affected root module, including callers of changed modules. Fall back to `terraform init -lockfile=readonly` then `terraform plan -no-color -lock=false`. If a plan can't run, tell the user which root module failed and why. Skip the upload if all plans fail.
+
+Write a Markdown file with one `### <root module path>` heading and fenced `text` block per successful plan. Redact plaintext secrets and keep the full output. Publish the file against the pushed head. The PUT creates the artifact or replaces yours on a later push.
 
 ```sh
 gh api -X PUT 'repos/<owner>/<repo>/pulls/<PR>/artifacts/Terraform%20Plan' -f type=generic -f commit_oid="$(git rev-parse HEAD)" -F body=@"$TMPDIR/terraform-plan-<branch>.md"
